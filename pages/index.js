@@ -45,6 +45,7 @@ export default function Home() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [newMemberName, setNewMemberName] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -287,6 +288,18 @@ export default function Home() {
     await saveToFirebase(updatedMembers, currentMonth, usedCuisines, history);
   };
 
+
+  const addMember = async () => {
+    if (!isAdmin || !newMemberName.trim()) return;
+    setIsSaving(true);
+    const newId = members.length > 0 ? Math.max(...members.map(m => m.id)) + 1 : 1;
+    const newMember = { id: newId, name: newMemberName.trim(), haircuts: 0, meals: 0, pendingHaircut: null, pendingMeal: null, profilePic: null };
+    const updatedMembers = [...members, newMember];
+    setMembers(updatedMembers);
+    setNewMemberName('');
+    await saveToFirebase(updatedMembers, currentMonth, usedCuisines, history);
+    setIsSaving(false);
+  };
   const toggleHistoryExpanded = (historyId) => setExpandedHistory(prev => ({ ...prev, [historyId]: !prev[historyId] }));
 
   const renderStampBoxes = (count, total, type) => Array.from({ length: total }, (_, i) => (
@@ -508,7 +521,7 @@ export default function Home() {
           <button onClick={handleAdminLogout} className="flex items-center gap-1 text-stone-600 hover:text-stone-800 font-semibold"><LogOut className="w-5 h-5" /> Logout</button>
         </div>
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {[['verifications', Eye, 'Verifications'], ['current', Edit3, 'Edit Month'], ['stamps', Trophy, 'Edit Stamps'], ['history', History, 'History'], ['generate', Shuffle, 'New Month']].map(([tab, Icon, label]) => (
+          {[['verifications', Eye, 'Verifications'], ['current', Edit3, 'Edit Month'], ['stamps', Trophy, 'Edit Stamps'], ['members', UserCircle, 'Add Member'], ['history', History, 'History'], ['generate', Shuffle, 'New Month']].map(([tab, Icon, label]) => (
             <button key={tab} onClick={() => setAdminTab(tab)} className={`px-4 py-2 rounded-lg font-semibold whitespace-nowrap flex items-center gap-1 ${adminTab === tab ? 'bg-stone-800 text-white' : 'bg-white text-stone-600 hover:bg-stone-100'}`}>
               <Icon className="w-4 h-4" />{label}
               {tab === 'verifications' && pendingVerifications.length > 0 && <span className="ml-1 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">{pendingVerifications.reduce((acc, m) => acc + (m.pendingHaircut ? 1 : 0) + (m.pendingMeal ? 1 : 0), 0)}</span>}
@@ -585,7 +598,30 @@ export default function Home() {
           </div>
         )}
 
-        {adminTab === 'generate' && (
+                {adminTab === 'members' && (
+          <div className="bg-white rounded-xl shadow-lg p-4 mb-6">
+            <h2 className="font-bold text-stone-800 mb-3 flex items-center gap-2 brand-font"><UserCircle className="w-5 h-5" /> ADD NEW MEMBER</h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newMemberName}
+                onChange={(e) => setNewMemberName(e.target.value)}
+                placeholder="Enter member name"
+                className="flex-1 px-3 py-2 border-2 border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400"
+                onKeyDown={(e) => e.key === 'Enter' && addMember()}
+              />
+              <button
+                onClick={addMember}
+                disabled={isSaving || !newMemberName.trim()}
+                className="px-4 py-2 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 disabled:opacity-50"
+              >
+                {isSaving ? 'Adding...' : 'Add'}
+              </button>
+            </div>
+          </div>
+        )}
+
+{adminTab === 'generate' && (
           <div className="bg-white rounded-xl shadow-lg p-4 mb-6">
             <h2 className="font-bold text-stone-800 mb-3 flex items-center gap-2 brand-font"><Shuffle className="w-5 h-5" /> GENERATE NEW MONTH</h2>
             <div className="mb-3 p-3 bg-stone-50 rounded-lg">
